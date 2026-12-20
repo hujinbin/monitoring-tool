@@ -243,4 +243,43 @@ describe('report', () => {
       expect(sendBeaconSpy).toHaveBeenCalled();
     });
   });
+
+  describe('frequency control', () => {
+    it('should drop duplicate reports within dedupe window', async () => {
+      const instance = new report('https://test.example.com', {
+        dedupeWindowMs: 5000,
+        maxPerMinute: 10
+      });
+      const data = {
+        reportType: 'webError',
+        errorType: 'jsError',
+        message: 'same error',
+        filename: 'a.js',
+        position: '1:1',
+        path: 'https://example.com/page'
+      };
+
+      instance.send(data);
+      instance.send({ ...data });
+
+      await new Promise(resolve => setTimeout(resolve, 80));
+
+      expect(sendBeaconSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should limit reports per minute', async () => {
+      const instance = new report('https://test.example.com', {
+        maxPerMinute: 2,
+        dedupeWindowMs: 0
+      });
+
+      instance.send({ reportType: 'webError', message: 'error 1' });
+      instance.send({ reportType: 'webError', message: 'error 2' });
+      instance.send({ reportType: 'webError', message: 'error 3' });
+
+      await new Promise(resolve => setTimeout(resolve, 120));
+
+      expect(sendBeaconSpy).toHaveBeenCalledTimes(2);
+    });
+  });
 });

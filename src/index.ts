@@ -3,12 +3,14 @@ import { getConnection } from './utils/utils'
 import {webError} from './webError/webError'
 import {network} from './network/network'
 import {performance} from './performance/performance'
-import {report} from './report/report'
+import {report, ReportOptions} from './report/report'
 
 
 interface monitoringOption {
     host?: string,
     secret?: string,
+    reportMaxPerMinute?: number,
+    reportDedupeWindowMs?: number,
 }
 
 class monitoringTool {
@@ -30,7 +32,16 @@ class monitoringTool {
             this.performance = new performance();
             this.webError = new webError();
             this.init();
-            this.report = new report(this.option.host)
+            const reportOptions: ReportOptions = {};
+            if (this.option.reportMaxPerMinute !== undefined) {
+                reportOptions.maxPerMinute = this.option.reportMaxPerMinute;
+            }
+            if (this.option.reportDedupeWindowMs !== undefined) {
+                reportOptions.dedupeWindowMs = this.option.reportDedupeWindowMs;
+            }
+            this.report = Object.keys(reportOptions).length > 0
+                ? new report(this.option.host, reportOptions)
+                : new report(this.option.host);
         }
     }
     private init() {
